@@ -160,3 +160,80 @@ What Pacer combines that none of the other four do:
 make it *run* longer; Pacer makes it *prove the running software actually meets
 the ticket* — and gives the loser of a build-vs-review dispute exactly one appeal
 before a hard budget cuts it off.
+
+---
+
+# Rating: fit for a company-wide, fixed-harness SDLC accelerator
+
+The goal here is specific and different from "raw capability": a **single, fixed,
+version-controlled harness that every developer in the org uses to speed up the
+SDLC** — predictable, auditable, governable. Under this goal, **adaptability is a
+non-goal and arguably an anti-goal**: a harness that rewrites itself per task (the
+dynamic-workflows model) trades away the standardization, reproducibility, and
+one-time auditability an org standard exists to provide.
+
+So this section deliberately does **not** reward "writes a bespoke harness on the
+fly." It rewards determinism, enforced gates, cost predictability, SDLC
+integration, persistent project knowledge, and central maintainability.
+
+## Rubric and scores (org-weighted)
+
+| Axis | **Pacer** | Dynamic WF | cwc | Spec Kit | BMAD | GSD |
+|---|:--:|:--:|:--:|:--:|:--:|:--:|
+| Standardization / determinism | **9** | 2 | 6 | 7 | 7 | 5 |
+| Auditability / compliance | **9** | 6 | 6 | 8 | 7 | 6 |
+| Enforced quality gates | **9** | 6 | 7 | 4 | 7 | 5 |
+| Verification rigor (proves it works) | **9** | 7 | 7 | 3 | 6 | 5 |
+| Cost predictability | **8** | 3 | 7 | 8 | 5 | 6 |
+| SDLC / ticket integration (Jira, ACs) | **9** | 3 | 3 | 6 | 6 | 4 |
+| Knowledge seeding (`init`) | **9** | 2 | 4 | 5 | 6 | 5 |
+| Maintainability / central governance | **9** | 4 | 6 | 7 | 6 | 6 |
+| Onboarding for all devs | 6 | 5 | 6 | 6 | 4 | 6 |
+| **Overall fit for company-wide SDLC** | **8.6** | 3.9 | 5.8 | 6.0 | 6.0 | 5.3 |
+
+## Ranked verdict
+
+1. **Pacer — 8.6.** Best-fit by design. Its choices read like an enterprise
+   requirements list: externalized truth (Jira/frozen ACs), a hard revision
+   budget (predictable spend), fixed adversarial gates everyone passes through,
+   `/pacer-init` seeding durable per-folder knowledge, and a single
+   version-controlled definition you improve centrally. The "static" property that
+   scored low on a capability/adaptivity rubric is exactly what you want here.
+2. **Spec Kit — 6.0** / **BMAD — 6.0.** Both are opinionated *standard processes*,
+   which suits an org. Spec Kit is well-audited and light to adopt but never
+   verifies behaviour or runs tests. BMAD has real gates and rich artifacts but is
+   heavy to roll out org-wide (10+ personas, sharding ceremony).
+3. **cwc — 5.8.** The right verification philosophy, but it's a minimal teaching
+   demo: one evaluator, no model routing, no ticket integration, no dispute
+   protocol. A starting point, not a company standard.
+4. **GSD — 5.3.** Great at beating context rot and shipping fast, but light on
+   enforced verification and audit trail — "done" leans on a manual pass.
+5. **Dynamic Workflows — 3.9.** Lowest *for this goal*, precisely because its
+   headline strength (a bespoke, regenerated-per-task harness) is the variance an
+   SDLC standard is built to eliminate. It is the wrong tool to *be* the standard
+   — but the right *engine* to run a standard on (see below).
+
+## The two things worth borrowing from the dynamic runtime
+
+Keeping a fixed harness does **not** mean ignoring the dynamic-workflow runtime.
+Two of its properties survive the enterprise lens and are worth pulling in
+*without* adopting adaptability:
+
+1. **Background + resumable execution** — so a dev fires a ticket and keeps
+   working instead of blocking their session.
+2. **Bounded cross-ticket parallelism** — process independent tickets in parallel
+   (safe, since they're independent), without the open-ended fan-out.
+
+Both are "run the *fixed* harness on a better engine," not "make the harness
+adaptive." The recommended endgame is Pacer's existing lifecycle — unchanged —
+packaged to run in the background with bounded parallelism.
+
+## Bottom line
+
+For a fixed, company-wide harness to accelerate the SDLC, **Pacer is the
+best-fit architecture in this set.** Its determinism, enforced adversarial
+verification, externalized truth, predictable cost, persistent `init`-seeded
+knowledge, and central maintainability are precisely the properties an
+org-standard needs — and the one capability it "lacks," adaptability, is one you
+explicitly do not want. The only upgrade worth making is execution (background,
+resumable, bounded-parallel), not orchestration.
