@@ -5,15 +5,18 @@ Lesson: this is a canonical LAYER-tier info.md.
 Pattern demonstrated:
   - Folder contains repeating sibling files of one shape (*.service.ts) following a 5-file pattern
   - ONE info.md sits at the layer; no info.md inside any sibling
-  - Provenance frontmatter (exemplar / derived_from / generated_at) so drift is detectable on re-run
+  - Provenance frontmatter (exemplar / exemplar_rev / derived_from / generated_at / doc_kind) so the
+    occasional re-run can detect drift
   - Sections: Purpose / When to add a file here / Naming convention / Pattern (POINTER to a live
-    exemplar + a minimal skeleton, NOT a full pasted file) / Rules (MUST language) /
+    exemplar + a GENERIC skeleton, NOT a full pasted file) / Rules (mined practices + coverage) /
     Error codes convention / Related folders
-  - The Rules section uses MUST-class language (the agents enforce these literally) — this is the
-    DURABLE contract that survives code edits
-  - The Pattern section does NOT freeze a whole file. It names the live `exemplar` and shows only the
-    skeleton (signatures + the lines that carry a rule). The live exemplar is the runtime source of
-    truth; on conflict, live code wins. Pasting a whole file is the #1 cause of info.md drift.
+  - The Rules section is PRACTICES MINED ACROSS ALL SIBLINGS, each with a coverage count (e.g. 5/5).
+    This is the durable payload: an aggregate fact ("every service uses a transaction") can't be
+    falsified by one file changing, and the count tells the executor how strictly to apply it
+    (N/N = hard rule; partial = common pattern). Mine the whole folder; don't document one file.
+  - The Pattern section does NOT freeze a whole file. It shows a GENERIC skeleton with placeholder
+    names (`<Resource>`) and names the live `exemplar`. A generic skeleton + mined practices is
+    timeless by construction; pasting a real file is the #1 cause of info.md drift.
 
 When /pacer-init scans a new project and finds a similar repeating-sibling shape (e.g.,
 Python *.py service classes, Java *Service.java, Go service.go files), it should write the
@@ -67,11 +70,13 @@ export class <Resource>Service {
 }
 ```
 
-## Rules
-- Always throw `new AppError(code, message, statusCode)` — never return error responses
-- Keep methods small and focused — one responsibility per method
-- Use transactions for multi-table writes
-- Define DTO interfaces (CreateXxxDto, UpdateXxxDto) in the same file
+## Rules (practices mined across the folder — coverage shown)
+Full count (N/N) = hard rule. Partial count = common pattern, not universal.
+- MUST throw `new AppError(code, message, statusCode)` — never return error responses — **5/5**
+- MUST wrap multi-table writes in a transaction (`sequelize.transaction`) — **5/5**
+- Methods are `static` on the exported class — **5/5**
+- One responsibility per method; keep them small — **5/5**
+- DTO interfaces (`CreateXxxDto`, `UpdateXxxDto`) defined in the same file — **4/5** (auth.service.ts is the exception — its DTOs live in `auth.types.ts`)
 
 ## Error codes convention
 Add resource-specific codes to `utils/errors.util.ts` `ErrorCodes` object:

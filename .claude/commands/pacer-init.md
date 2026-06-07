@@ -66,7 +66,7 @@ model: claude-opus-4-7
    - **DRIFTED** — exemplar changed since generation, OR the doc has no provenance frontmatter at all (pre-contract doc) → list under "Drifted (stale info.md)" with the changed file(s). Offer to regenerate with `force:true`.
    - **ORPHANED** — `exemplar`/`derived_from` file no longer exists. Exception: a `doc_kind: prescriptive` doc with `exemplar: none` is **not** orphaned — it is intentionally codeless; mark it **PRESCRIPTIVE (no code yet)** and leave as-is.
 
-   Surface this as its own report. Drift is the silent failure mode of this harness — an info.md that lies is worse than none, because agents trust it literally.
+   Surface this as its own report. This audit is a best-effort safety net for the occasional re-run — the design does NOT assume you re-run init regularly. The real defense against staleness is content that is timeless by construction (generic skeletons + mined practices; see STEP 3). The audit just catches the residue.
 
 ### STEP 1 — Stack detection
 
@@ -162,8 +162,14 @@ Before generating any info.md, read `.pacer/reference/` files (all of them — t
 - Length proportional to deviation depth (sub-deviation info.md should be tiny if the deviation is small)
 
 **Volatility split — internalize this before writing anything.** An info.md mixes two kinds of content with opposite lifespans:
-- **Durable** (changes rarely): Purpose, When to add, Naming, Rules/MUST-language, Anti-patterns, Related folders. This is the real payload — capture it richly.
-- **Volatile** (changes every time the code is touched): concrete code bodies. Do NOT freeze these. Point at a live `exemplar` file and quote only the few lines that carry a rule. The live file is the source of truth at runtime; the skeleton is illustration.
+- **Durable** (changes rarely): Purpose, When to add, Naming, Rules/mined-practices, Anti-patterns, Related folders. This is the real payload — capture it richly.
+- **Volatile** (changes every time the code is touched): concrete code bodies tied to one entity. Do NOT freeze these. Point at a live `exemplar` file and show only a *generic* skeleton.
+
+**The goal is timeless-by-construction, not refresh-by-discipline.** Nobody re-runs `/pacer-init` on every code change, so info.md must be written so it stays correct *without* re-running. Two techniques do almost all the work:
+1. **Generic skeleton** — use placeholder names (`<Resource>`, `<resource>.service.ts`), never a real business entity copied verbatim. A generic example doesn't rot when `product.service.ts` is edited.
+2. **Mined practices, not a sampled example** — read across ALL siblings and record the *invariants that hold over the whole folder* ("every service uses a transaction for multi-table writes", "all methods are static", "always throws AppError"). An aggregate fact can't be falsified by one file changing. This is the highest-value, most durable content in the doc — and exactly the context pacer needs.
+
+The `exemplar` pointer and provenance frontmatter are a thin safety net for the rare re-run; they are not the primary defense. The content being timeless is.
 
 The reference is React/Express-flavoured but the SHAPE is universal. Translate the IDEAS to the target stack's syntax:
 - React `@component` header → Angular `@Component` class header / Vue's `defineComponent` doc block
@@ -217,7 +223,7 @@ For each generated info.md, when shown to the user, include a one-line attributi
 
 For each accepted row, generate the info.md by:
 
-1. Read 1–3 actual files in that folder. Pick ONE as the canonical `exemplar` (typically the most representative non-test file — not necessarily the largest; pick the one a developer would copy when adding a sibling).
+1. **Mine the folder — don't sample it.** Read the chosen `exemplar` in full, then skim EVERY sibling of the same shape. You are extracting the *invariants that hold across the folder* — the things a senior dev would tell a newcomer on day one — not documenting one file. Choose the `exemplar` as the most representative file (the one a developer would copy to add a sibling), not the largest. For a tiny folder (1–2 files) "across siblings" just means those files.
 2. Emit **provenance frontmatter** at the top of the info.md so drift is detectable on later re-runs:
    ```yaml
    ---
@@ -230,11 +236,16 @@ For each accepted row, generate the info.md by:
    ```
    For a **greenfield/empty folder** (the "gap" rows in STEP 4 — a folder named in CLAUDE.md with no files yet), set `doc_kind: prescriptive` and `exemplar: none`. A prescriptive info.md is a spec, not a description: its rules stand until code exists, and "live code wins" does NOT apply (there is no live code to win). Prefer `exemplar_rev` (a content/commit SHA) over `generated_at` as the drift key — date granularity gives false "fresh" on same-day edits and fresh clones.
 3. Compose the body using the schema from STEP 3 (Purpose / When to add a file here / Naming / Pattern / Rules / Anti-patterns / Related folders).
-4. The **Pattern section points at the `exemplar` and shows only a minimal skeleton** — signatures, the structural shape, and the lines that carry a MUST rule. Do NOT paste the whole file. Open with a one-line precedence note:
-   > _Live exemplar: `<exemplar>`. The skeleton below is illustrative and may drift — if it disagrees with the live exemplar or sibling files, **the live code wins** (and the reader should flag the drift)._
-   This keeps the volatile content (full code body) out of the doc, so the doc rots far more slowly.
-5. The Rules section uses MUST/REQUIRED/ALWAYS/NEVER language — these are what `pacer-execute` enforces, and they are the DURABLE contract that survives code edits. Be explicit. Don't waffle. Keep rules about *conventions* (naming, error class, envelope, required headers), not about a specific code body that will change.
-6. Use markdown sections per the reference; keep length proportional to deviation depth.
+4. **Pattern = a generic, timeless skeleton + a pointer.** Show the structural shape with PLACEHOLDER names (`<Resource>`, `<resource>.service.ts`) — never a real business entity copied verbatim. Include only signatures and the lines that carry a rule; do NOT paste a whole file. A generic skeleton doesn't rot when one concrete file is edited. Open with a one-line precedence note:
+   > _Live exemplar: `<exemplar>`. Skeleton is illustrative and generic; for the current code, read the exemplar. On conflict, the live code wins._
+5. **Rules = practices mined across the folder, each with a coverage count.** This is the highest-value and most durable part of the doc. Write each invariant you observed as MUST/ALWAYS/NEVER language, annotated with how widely it holds:
+   - `MUST wrap multi-table writes in a transaction` — observed in 5/5 services
+   - `MUST throw AppError; never return error objects` — 5/5
+   - `Methods are static` — 5/5
+   - `DTOs (CreateXxxDto/UpdateXxxDto) defined in the same file` — 4/5 (user.service.ts is the exception)
+
+   Coverage makes the rule aggregate-derived (one file changing can't falsify it) and tells the executor how strictly to apply it: **N/N = a hard rule; a partial count = "common pattern, not universal."** These statements survive code edits because they describe the codebase's *habits*, not a snapshot. Capture conventions (transactions, error class, response envelope, required headers, naming) — not the contents of any one method body.
+6. **Anti-patterns** = the inverse of the strong rules (things no sibling does, and why). Use markdown sections per the reference; keep length proportional to deviation depth.
 
 **Idempotency:** if a file exists, default to SKIP — but first run the drift audit (STEP 0, item 3a) against the current files. If the live exemplar has changed since generation, report it as DRIFTED, not just SKIPPED, so the user knows the doc is stale. Never overwrite without `force:true`.
 
