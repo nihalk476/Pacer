@@ -24,8 +24,10 @@ changes per stack; the SHAPE stays.
 
 ---
 exemplar: src/services/user.service.ts
+exemplar_rev: 9f2c1ab          # git SHA of the exemplar at generation; the robust drift key
 derived_from: [src/services/user.service.ts, src/services/product.service.ts]
 generated_at: 2026-06-07
+doc_kind: descriptive          # documents existing code (vs prescriptive for greenfield)
 ---
 
 # services/

@@ -24,8 +24,10 @@ Equivalent in other stacks:
 
 ---
 exemplar: src/features/auth/LoginForm.tsx
+exemplar_rev: 3d7e0c4
 derived_from: [src/features/auth/LoginForm.tsx, src/features/auth/LoginError.ts]
 generated_at: 2026-06-07
+doc_kind: descriptive
 ---
 
 # features/auth/

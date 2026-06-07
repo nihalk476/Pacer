@@ -20,8 +20,10 @@ template itself should change.
 
 ---
 exemplar: src/features/auth/hooks/useLogin.ts
+exemplar_rev: a1b2c3d
 derived_from: [src/features/auth/hooks/useLogin.ts]
 generated_at: 2026-06-07
+doc_kind: descriptive
 ---
 
 # features/auth/hooks/

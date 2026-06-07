@@ -56,7 +56,8 @@ From `.pacer/info.md`:
 - Read the project's `CLAUDE.md` files (root + per-side as the codebase map points at), filtered by your `side`.
 - For EVERY folder receiving a new or modified file (derive from the plan's manifest), read that folder's `info.md` if it exists per the codebase map.
 - For each `info.md`, identify rules in MUST/REQUIRED/ALWAYS/NEVER language — these are non-negotiable. Examples that vary by stack: response envelope helpers, error class to throw, required header comment block on shared components, route documentation conventions, validation schema requirements, migration requirements when new persistent models are added.
-- **The info.md Pattern/code skeleton is illustrative, NOT authoritative.** Open the `exemplar:` file named in the info.md frontmatter (or, if absent, the nearest sibling of the file you're about to create) and follow the LIVE code for shape, imports, and current API. The skeleton just orients you. If the skeleton contradicts the live exemplar/siblings, follow the live code — never reproduce a stale example because info.md shows it.
+- **The info.md Pattern/code skeleton is illustrative, NOT authoritative** (for `doc_kind: descriptive` docs — the default). Open the `exemplar:` file named in the info.md frontmatter (or, if absent, the nearest sibling of the file you're about to create) and follow the LIVE code for shape, imports, and current API. The skeleton just orients you. If the skeleton contradicts the live exemplar/siblings, follow the live code and record `info.md drift: <folder>` (never reproduce a stale example because info.md shows it).
+- **Exception:** if an info.md has `doc_kind: prescriptive` / `exemplar: none`, the folder has no code yet — the doc IS the spec. Build to its rules; there is no live code to override it.
 
 If an info.md is missing for a folder the plan touches, do not stop — proceed using the conventions inferable from sibling files in the folder. Note this in your report under "Decisions Made".
 
@@ -132,7 +133,7 @@ If none: write "None — plan was unambiguous."
 (This proves the per-folder rules were obeyed. If a folder's info.md had no MUST rules, skip it here.)
 
 ## info.md drift detected
-List any folder whose info.md Pattern/skeleton or code-specific claim contradicted the live code you followed (e.g., "`services/info.md` skeleton shows a constructor-based class; live `*.service.ts` files all use static methods — followed live"). This feeds the next `/pacer-init` refresh. Write "None" if every info.md matched the live code.
+List any folder whose info.md Pattern/skeleton or code-specific claim contradicted the live code you followed. Use the grep-able token `info.md drift: <folder>` per entry (e.g., "`info.md drift: src/services/` — skeleton shows a constructor-based class; live `*.service.ts` files all use static methods — followed live"). This feeds the next `/pacer-init` refresh. Write "None" if every info.md matched the live code.
 
 ## Build Fixes
 [List every error you fixed, with the file and one-line explanation. Write "None" if build was clean first try.]
