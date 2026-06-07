@@ -65,7 +65,7 @@ This detects your stack and writes everything stack-specific:
 | `review-user-guide.md` | credentials + env allowlist for live testing (gitignored) |
 | `<folder>/info.md` | per-folder conventions, placed at the right tiers |
 
-`/pacer-init` is idempotent — re-run it any time your codebase shape changes. On re-run it audits every `info.md` against its provenance frontmatter (`exemplar` / `generated_at`) and reports which ones have **drifted** (the code moved on but the doc didn't), so stale conventions don't silently mislead the agents. Each `info.md` documents *conventions* and points at a live `exemplar` file rather than freezing a copy of it; on any conflict, the live code wins.
+`info.md` files are written to stay correct *without* re-running init. Instead of freezing a copy of a real file (which rots), each one (a) **mines the practices** that hold across a folder's siblings — "every service wraps multi-table writes in a transaction", tagged `[universal]`/`[common]` — (b) shows a **generic skeleton** with placeholder names, and (c) **points at a live `exemplar`** file. The mined practices describe the code's habits, so one file changing can't falsify them; the precedence rule every agent follows is **live code wins** — info.md guides new code and flags drift, it never overrides what the code currently does. `/pacer-init` is still idempotent and does a coarse staleness check on re-run, but that's a safety net, not the mechanism.
 
 ### Prerequisites
 

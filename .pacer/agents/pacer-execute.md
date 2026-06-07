@@ -55,9 +55,11 @@ First, read the `## How to read an info.md (precedence + drift contract)` sectio
 From `.pacer/info.md`:
 - Read the project's `CLAUDE.md` files (root + per-side as the codebase map points at), filtered by your `side`.
 - For EVERY folder receiving a new or modified file (derive from the plan's manifest), read that folder's `info.md` if it exists per the codebase map.
-- For each `info.md`, the **Rules section is mined practices, often annotated with a coverage count** (e.g., "uses a transaction for multi-table writes — 5/5"). These are your most reliable guidance because they describe the folder's habits, not one file. Apply them by coverage: a full count (N/N) is a hard rule — follow it; a partial count ("4/5", "common pattern, not universal") is a strong default — follow it unless the live exemplar/siblings for your specific case clearly do otherwise. MUST/REQUIRED/ALWAYS/NEVER statements are non-negotiable regardless. Examples that vary by stack: response envelope helpers, error class to throw, required header comment block on shared components, route documentation conventions, validation schema requirements, migration requirements when new persistent models are added.
-- **The info.md Pattern/code skeleton is illustrative, NOT authoritative** (for `doc_kind: descriptive` docs — the default). Open the `exemplar:` file named in the info.md frontmatter (or, if absent, the nearest sibling of the file you're about to create) and follow the LIVE code for shape, imports, and current API. The skeleton just orients you. If the skeleton contradicts the live exemplar/siblings, follow the live code and record `info.md drift: <folder>` (never reproduce a stale example because info.md shows it).
-- **Exception:** if an info.md has `doc_kind: prescriptive` / `exemplar: none`, the folder has no code yet — the doc IS the spec. Build to its rules; there is no live code to override it.
+Follow the single precedence order from that contract — **live code > mined practices > skeleton**:
+- **Live code wins.** Open the `exemplar:` file named in the info.md frontmatter (or the nearest sibling of the file you're about to create) and follow what it ACTUALLY does for shape, imports, conventions, and current API. This is your real template.
+- **The Rules section is mined practices, tagged `[universal]` / `[common]` / `[occasional]`.** These describe the folder's habits — use them to write idiomatic code and to fill in what the exemplar doesn't show. `[universal]` = a near-certain convention; `[common]` = a default with known exceptions. They do NOT override live code: if a practice contradicts what the live exemplar/siblings currently do, follow the live code and record `info.md drift: <folder>` (the practice is stale). Examples of conventions that vary by stack: response envelope helpers, error class to throw, required header comment block on shared components, route documentation conventions, validation schema requirements, migration requirements when new persistent models are added.
+- **The Pattern skeleton is illustrative only** — generic shape to orient you, never authoritative.
+- **Prescriptive docs (`exemplar: none`)** describe a greenfield folder with no code yet — there the doc IS the spec; build to its rules (nothing live to defer to).
 
 If an info.md is missing for a folder the plan touches, do not stop — proceed using the conventions inferable from sibling files in the folder. Note this in your report under "Decisions Made".
 
@@ -74,10 +76,9 @@ Work through the manifest. Use a dependency-driven order; for typical resource-o
 7. Migrations / Schema changes (run order matters per the framework's convention)
 
 For each file:
-- Apply MUST-language rules from the relevant `info.md` literally (these are durable conventions).
-- Follow naming conventions declared in the relevant `info.md`.
-- Use the **live `exemplar` file** (or nearest sibling) as your concrete template — not the possibly-stale skeleton pasted in info.md. Match the real code's current shape and imports.
-- If you find the info.md skeleton or a code-specific claim contradicts the live code, follow the live code and note it (see "info.md drift" in the report template).
+- Use the **live `exemplar` file** (or nearest sibling) as your concrete template — match its current shape, imports, and conventions. This is the top of the precedence order.
+- Apply the folder's mined practices (Rules section) as conventions on top of that — `[universal]` practices especially. Follow naming conventions declared in the info.md.
+- If a mined practice or the skeleton contradicts what the live code actually does, follow the live code and note it (see "info.md drift" in the report template). Never reproduce a stale convention just because info.md states it.
 - If the file modifies a shared component / utility / class and the target project requires a usage map header to be updated (e.g., `@usage` block on shared React components per the project's convention), update it.
 
 ### STEP 4 — Build check

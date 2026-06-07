@@ -57,16 +57,9 @@ model: claude-opus-4-7
 
 3. **Re-run detection.** If `.pacer/info.md` or `.pacer/project.yml` already exist, switch to idempotent mode: default to SKIP on existing files; report what would change. Use `force:true` to overwrite. Tell the user: "Detected existing `.pacer/info.md` — running in idempotent mode. Use `force:true` to overwrite. New folders will still be proposed."
 
-   **3a. Drift audit (idempotent mode only).** For every existing folder `info.md`, read its provenance frontmatter (`exemplar`, `exemplar_rev`, `derived_from`, `generated_at`, `doc_kind`). Determine whether the exemplar changed since generation, preferring the robust key:
-   - If `exemplar_rev` is present and the repo is git → compare it to the exemplar's current SHA (`git rev-parse HEAD:<exemplar>` or `git hash-object <exemplar>`). SHA mismatch = changed.
-   - Else fall back to `generated_at` vs last-modified (`git log -1 --format=%cs -- <exemplar>`, then mtime). Note in the report that this fallback is coarse (same-day edits and fresh clones can read falsely FRESH).
+   **3a. Drift check (idempotent mode only, coarse).** For every existing folder `info.md`, read its `exemplar` and `generated_at`. Flag a doc as **stale** if its `exemplar` file was modified after `generated_at` (`git log -1 --format=%cs -- <exemplar>`, mtime fallback), or if it no longer exists, or if the doc has no provenance frontmatter at all. An `exemplar: none` (prescriptive) doc is never stale by this check. List flagged docs under "Possibly stale info.md — review and regenerate with `force:true`".
 
-   Classify each existing info.md as:
-   - **FRESH** — exemplar SHA unchanged since generation → leave as-is.
-   - **DRIFTED** — exemplar changed since generation, OR the doc has no provenance frontmatter at all (pre-contract doc) → list under "Drifted (stale info.md)" with the changed file(s). Offer to regenerate with `force:true`.
-   - **ORPHANED** — `exemplar`/`derived_from` file no longer exists. Exception: a `doc_kind: prescriptive` doc with `exemplar: none` is **not** orphaned — it is intentionally codeless; mark it **PRESCRIPTIVE (no code yet)** and leave as-is.
-
-   Surface this as its own report. This audit is a best-effort safety net for the occasional re-run — the design does NOT assume you re-run init regularly. The real defense against staleness is content that is timeless by construction (generic skeletons + mined practices; see STEP 3). The audit just catches the residue.
+   This is a coarse best-effort safety net, not a versioning system — the design does NOT assume you re-run init regularly. The real defense against staleness is content that is timeless by construction (generic skeletons + mined practices that point at live code; see STEP 3). This check just surfaces the residue when you happen to re-run.
 
 ### STEP 1 — Stack detection
 
@@ -224,27 +217,30 @@ For each generated info.md, when shown to the user, include a one-line attributi
 For each accepted row, generate the info.md by:
 
 1. **Mine the folder — don't sample it.** Read the chosen `exemplar` in full, then skim EVERY sibling of the same shape. You are extracting the *invariants that hold across the folder* — the things a senior dev would tell a newcomer on day one — not documenting one file. Choose the `exemplar` as the most representative file (the one a developer would copy to add a sibling), not the largest. For a tiny folder (1–2 files) "across siblings" just means those files.
-2. Emit **provenance frontmatter** at the top of the info.md so drift is detectable on later re-runs:
+2. Emit a small **provenance frontmatter** at the top of the info.md (a light pointer, not a versioning system):
    ```yaml
    ---
-   exemplar: <relative-path-to-the-canonical-file>   # the live source of truth for the shape
-   exemplar_rev: <git blob/commit SHA of the exemplar at generation>  # robust drift key; omit if not a git repo
+   exemplar: <relative-path-to-the-canonical-file>   # the live file to read for current shape; "none" = prescriptive (see below)
    derived_from: [<files you read>]                  # what this doc was generated from
    generated_at: <YYYY-MM-DD>
-   doc_kind: descriptive                             # descriptive (documents existing code) | prescriptive (greenfield: spec for code that doesn't exist yet)
    ---
    ```
-   For a **greenfield/empty folder** (the "gap" rows in STEP 4 — a folder named in CLAUDE.md with no files yet), set `doc_kind: prescriptive` and `exemplar: none`. A prescriptive info.md is a spec, not a description: its rules stand until code exists, and "live code wins" does NOT apply (there is no live code to win). Prefer `exemplar_rev` (a content/commit SHA) over `generated_at` as the drift key — date granularity gives false "fresh" on same-day edits and fresh clones.
+   For a **greenfield/empty folder** (the "gap" rows in STEP 4 — a folder named in CLAUDE.md with no files yet), set `exemplar: none`. That marks the doc **prescriptive**: it is a spec, not a description — its rules stand until code exists, and "live code wins" does NOT apply (there is no live code to win). Any doc with a real `exemplar` path is **descriptive**.
 3. Compose the body using the schema from STEP 3 (Purpose / When to add a file here / Naming / Pattern / Rules / Anti-patterns / Related folders).
 4. **Pattern = a generic, timeless skeleton + a pointer.** Show the structural shape with PLACEHOLDER names (`<Resource>`, `<resource>.service.ts`) — never a real business entity copied verbatim. Include only signatures and the lines that carry a rule; do NOT paste a whole file. A generic skeleton doesn't rot when one concrete file is edited. Open with a one-line precedence note:
    > _Live exemplar: `<exemplar>`. Skeleton is illustrative and generic; for the current code, read the exemplar. On conflict, the live code wins._
-5. **Rules = practices mined across the folder, each with a coverage count.** This is the highest-value and most durable part of the doc. Write each invariant you observed as MUST/ALWAYS/NEVER language, annotated with how widely it holds:
-   - `MUST wrap multi-table writes in a transaction` — observed in 5/5 services
-   - `MUST throw AppError; never return error objects` — 5/5
-   - `Methods are static` — 5/5
-   - `DTOs (CreateXxxDto/UpdateXxxDto) defined in the same file` — 4/5 (user.service.ts is the exception)
+5. **Rules = practices mined across the folder, each tagged by how widely it holds.** This is the highest-value and most durable part of the doc. Use a **qualitative tier**, not a literal fraction — a fraction is false precision (easy to miscount, and the denominator silently rots as files are added). Tiers an LLM can judge reliably:
+   - **[universal]** — every sibling does it. A convention to uphold.
+   - **[common]** — most do; a sensible default with known exceptions.
+   - **[occasional]** — some do; mention only if useful.
 
-   Coverage makes the rule aggregate-derived (one file changing can't falsify it) and tells the executor how strictly to apply it: **N/N = a hard rule; a partial count = "common pattern, not universal."** These statements survive code edits because they describe the codebase's *habits*, not a snapshot. Capture conventions (transactions, error class, response envelope, required headers, naming) — not the contents of any one method body.
+   Write each as MUST/ALWAYS/NEVER language with its tier:
+   - `[universal]` MUST throw `AppError`; never return error objects
+   - `[universal]` MUST wrap multi-table writes in a transaction
+   - `[universal]` methods are `static` on the exported class
+   - `[common]` DTOs (`CreateXxxDto`/`UpdateXxxDto`) defined in the same file (a few resources keep them in a separate `*.types.ts`)
+
+   The tier tells the executor how strictly to apply the practice. These statements survive code edits because they describe the codebase's *habits*, not a snapshot. Capture conventions (transactions, error class, response envelope, required headers, naming) — not the contents of any one method body.
 6. **Anti-patterns** = the inverse of the strong rules (things no sibling does, and why). Use markdown sections per the reference; keep length proportional to deviation depth.
 
 **Idempotency:** if a file exists, default to SKIP — but first run the drift audit (STEP 0, item 3a) against the current files. If the live exemplar has changed since generation, report it as DRIFTED, not just SKIPPED, so the user knows the doc is stale. Never overwrite without `force:true`.
@@ -271,17 +267,17 @@ This is the file every agent reads at spawn-time. Generate from the structure sc
   - (...)
 - Stack details: see .pacer/project.yml
 
-## How to read an info.md (precedence + drift contract — applies to EVERY agent)
-An info.md has two kinds of content with different authority:
-1. **Rules / Naming / Anti-patterns (MUST-language)** — the DURABLE contract. Obey these literally.
-2. **The Pattern skeleton (code)** — ILLUSTRATIVE ONLY. It can drift from the code.
+## How to read an info.md (precedence contract — applies to EVERY agent)
+An info.md has three kinds of content. There is ONE total order of authority; when they disagree, the higher one wins. No exceptions, no "non-negotiable regardless."
 
-Precedence when they disagree (for the normal `doc_kind: descriptive` case):
-- The folder's **live code is the source of truth for shape and current API**, not the pasted skeleton.
-- Each info.md names an `exemplar:` file in its frontmatter. Before copying a pattern, open the `exemplar` (or the nearest sibling of the file you're creating) and follow the LIVE code. Use the skeleton only to orient yourself.
-- If the skeleton or any code-specific claim in info.md contradicts the live exemplar/siblings, **trust the live code** and record `info.md drift: <folder>` in your phase report so it gets fixed. Never propagate a stale example just because info.md shows it.
+**For a descriptive doc (has a real `exemplar:` path) — the normal case:**
+1. **Live code wins — always.** The folder's current `exemplar`/sibling files are the source of truth for shape, API, AND conventions. Before writing, open the `exemplar` (or the nearest sibling of the file you're creating) and follow what it actually does.
+2. **Mined practices (the Rules section, tagged `[universal]` / `[common]` / `[occasional]`) are strong defaults — they do NOT override live code.** They tell you the folder's habits so you write idiomatic code, and they fill in what the exemplar doesn't show. Treat `[universal]` as a near-certain convention, `[common]` as a default-with-exceptions. But if a mined rule contradicts what the live exemplar/siblings currently do, the **live code wins** — the rule is stale; follow the code and record `info.md drift: <folder>` in your phase report so it gets fixed. A practice is a description of habits, never a veto over the current code.
+3. **The Pattern skeleton is illustrative only** — generic shape to orient you, never authoritative.
 
-**Exception — prescriptive docs (greenfield).** An info.md with `doc_kind: prescriptive` and `exemplar: none` describes a folder that has no code yet — it is a spec, not a description. Here the precedence inverts: the **doc's rules stand**, because there is no live code to defer to. Build to the doc. (Once real code lands, a `/pacer-init` re-run should regenerate it as `descriptive`.) If frontmatter is absent entirely, default to descriptive.
+Why this order: the whole point of the redesign is that info.md describes the code, it doesn't govern it. So the code is always the tiebreaker. Mined practices earn their keep by guiding *new* code (where there's no live answer yet) and by flagging when reality has moved — not by outranking reality.
+
+**Prescriptive docs (frontmatter `exemplar: none`) — greenfield only.** The folder has no code yet, so there is nothing for "live code wins" to point at. Here the doc's rules ARE the spec; build to them. Once real code lands, a `/pacer-init` re-run regenerates the doc as descriptive. If frontmatter is absent entirely, default to descriptive (live code wins).
 
 ## Where info.md files live (lazy-load contract)
 Only load info.md for folders YOUR task will read or write files in
@@ -525,8 +521,9 @@ Next steps:
 - Do not write stack-specific MUST rules into `pacer-execute.md` or any agent. MUST rules belong in the user's `info.md` files. Agents read them; init places them; execute enforces them.
 - Do not generate info.md from pre-baked templates. Read actual files in the target folder to derive the conventions and pick the `exemplar`.
 - Do not paste a whole real file into the Pattern section. Point at the `exemplar` and show a minimal skeleton only — a frozen full-file paste is the primary source of info.md drift.
-- Do not write an info.md without provenance frontmatter (`exemplar` / `derived_from` / `generated_at`). Without it, drift can never be detected on re-run.
-- Do not put facts that change with the code (exact method bodies, specific field lists likely to grow) into MUST rules. MUST rules are for conventions, not for a snapshot of today's code.
+- Do not write an info.md without provenance frontmatter (`exemplar` / `derived_from` / `generated_at`). The `exemplar` pointer is what makes "read the live code" possible.
+- Do not put facts that change with the code (exact method bodies, specific field lists likely to grow) into rules. Mined practices are durable conventions ("uses transactions"), not a snapshot of today's code.
+- Do not annotate practices with literal fractions ("4/5"). Use the qualitative tiers (`[universal]` / `[common]` / `[occasional]`) — a fraction is miscounted easily and its denominator rots as files are added.
 - Do not write info.md for every feature/module child by default. Use the 3-tier algorithm strictly: a child gets info.md only if it deviates from the parent's template.
 - Do not run `npm install` or `pip install` without explicit user confirmation, even if Step 9 chose to scaffold dev deps.
 - Do not overwrite an existing info.md without `force:true`.

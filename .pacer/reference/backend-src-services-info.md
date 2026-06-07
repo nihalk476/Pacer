@@ -5,15 +5,17 @@ Lesson: this is a canonical LAYER-tier info.md.
 Pattern demonstrated:
   - Folder contains repeating sibling files of one shape (*.service.ts) following a 5-file pattern
   - ONE info.md sits at the layer; no info.md inside any sibling
-  - Provenance frontmatter (exemplar / exemplar_rev / derived_from / generated_at / doc_kind) so the
-    occasional re-run can detect drift
+  - Provenance frontmatter (exemplar / derived_from / generated_at) — a light pointer, not a
+    versioning system; `exemplar: none` would mean a prescriptive (greenfield) doc
   - Sections: Purpose / When to add a file here / Naming convention / Pattern (POINTER to a live
-    exemplar + a GENERIC skeleton, NOT a full pasted file) / Rules (mined practices + coverage) /
+    exemplar + a GENERIC skeleton, NOT a full pasted file) / Rules (mined practices, tiered) /
     Error codes convention / Related folders
-  - The Rules section is PRACTICES MINED ACROSS ALL SIBLINGS, each with a coverage count (e.g. 5/5).
-    This is the durable payload: an aggregate fact ("every service uses a transaction") can't be
-    falsified by one file changing, and the count tells the executor how strictly to apply it
-    (N/N = hard rule; partial = common pattern). Mine the whole folder; don't document one file.
+  - The Rules section is PRACTICES MINED ACROSS ALL SIBLINGS, each tagged by a qualitative tier
+    ([universal] / [common] / [occasional]) — NOT a literal fraction (fractions miscount and their
+    denominator rots as files are added). An aggregate fact ("every service uses a transaction") is
+    durable context; the tier says how strong a default it is. Precedence: live code always wins over
+    a mined rule — the rule guides new code and flags drift, it never overrides current code.
+    Mine the whole folder; don't document one file.
   - The Pattern section does NOT freeze a whole file. It shows a GENERIC skeleton with placeholder
     names (`<Resource>`) and names the live `exemplar`. A generic skeleton + mined practices is
     timeless by construction; pasting a real file is the #1 cause of info.md drift.
@@ -27,17 +29,15 @@ changes per stack; the SHAPE stays.
 
 ---
 exemplar: src/services/user.service.ts
-exemplar_rev: 9f2c1ab          # git SHA of the exemplar at generation; the robust drift key
 derived_from: [src/services/user.service.ts, src/services/product.service.ts]
 generated_at: 2026-06-07
-doc_kind: descriptive          # documents existing code (vs prescriptive for greenfield)
 ---
 
 # services/
 
-> **Live exemplar:** [`src/services/user.service.ts`](../services/user.service.ts) — complete service showing DTO interfaces, paginated list with search, getById with 404, create with duplicate-email check + bcrypt hashing, update with email-conflict guard, and soft-safe destroy.
+> **Live exemplar:** [`src/services/user.service.ts`](../services/user.service.ts) — a representative service (CRUD + paginated list + business-rule guards). Read it for the current shape; this doc deliberately does NOT enumerate its methods, because that list would rot.
 >
-> _The skeleton below is illustrative and may drift. If it disagrees with the live exemplar or sibling `*.service.ts` files, **the live code wins** — follow the live code and flag the drift._
+> _The skeleton below is illustrative and generic. If it disagrees with the live exemplar or sibling `*.service.ts` files, **the live code wins** — follow the live code and flag the drift._
 
 ## Purpose
 All business logic and database access. Services are the only layer that touches models. They validate business rules (e.g. "email must be unique"), orchestrate multi-step operations, and throw `AppError` when something goes wrong.
@@ -70,13 +70,13 @@ export class <Resource>Service {
 }
 ```
 
-## Rules (practices mined across the folder — coverage shown)
-Full count (N/N) = hard rule. Partial count = common pattern, not universal.
-- MUST throw `new AppError(code, message, statusCode)` — never return error responses — **5/5**
-- MUST wrap multi-table writes in a transaction (`sequelize.transaction`) — **5/5**
-- Methods are `static` on the exported class — **5/5**
-- One responsibility per method; keep them small — **5/5**
-- DTO interfaces (`CreateXxxDto`, `UpdateXxxDto`) defined in the same file — **4/5** (auth.service.ts is the exception — its DTOs live in `auth.types.ts`)
+## Rules (practices mined across the folder)
+Tier = how widely it holds: `[universal]` every sibling · `[common]` most · `[occasional]` some. Tiers are strong defaults, not vetoes — if the live code diverges, the live code wins.
+- `[universal]` MUST throw `new AppError(code, message, statusCode)` — never return error responses
+- `[universal]` MUST wrap multi-table writes in a transaction (`sequelize.transaction`)
+- `[universal]` methods are `static` on the exported class
+- `[universal]` one responsibility per method; keep them small
+- `[common]` DTO interfaces (`CreateXxxDto`, `UpdateXxxDto`) defined in the same file (a few resources keep them in a separate `*.types.ts`)
 
 ## Error codes convention
 Add resource-specific codes to `utils/errors.util.ts` `ErrorCodes` object:

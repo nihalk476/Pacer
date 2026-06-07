@@ -11,6 +11,9 @@ Pattern demonstrated:
   - Does NOT re-state rules that the parent features/info.md already covers — only deviations + domain context
   - Carries provenance frontmatter (exemplar / derived_from / generated_at) like every generated info.md
   - Describes behavior in prose, not by freezing a code body — prose drifts far slower than a pasted snippet
+  - A DEVIATION doc is intentionally prose-based: it documents one unique feature's flow, so it has no
+    tiered "mined practices" Rules section like a LAYER doc — there are no repeating siblings to mine.
+    That difference from the services reference is by design, not an omission.
 
 When /pacer-init scans a target project, it should write per-feature info.md ONLY when a feature
 deviates from the parent template. A vanilla CRUD feature (e.g., features/products/) following
@@ -24,10 +27,8 @@ Equivalent in other stacks:
 
 ---
 exemplar: src/features/auth/LoginForm.tsx
-exemplar_rev: 3d7e0c4
 derived_from: [src/features/auth/LoginForm.tsx, src/features/auth/LoginError.ts]
 generated_at: 2026-06-07
-doc_kind: descriptive
 ---
 
 # features/auth/
