@@ -65,7 +65,7 @@ This detects your stack and writes everything stack-specific:
 | `review-user-guide.md` | credentials + env allowlist for live testing (gitignored) |
 | `<folder>/info.md` | per-folder conventions, placed at the right tiers |
 
-`/pacer-init` is idempotent — re-run it any time your codebase shape changes.
+`/pacer-init` is idempotent — re-run it any time your codebase shape changes. On re-run it audits every `info.md` against its provenance frontmatter (`exemplar` / `generated_at`) and reports which ones have **drifted** (the code moved on but the doc didn't), so stale conventions don't silently mislead the agents. Each `info.md` documents *conventions* and points at a live `exemplar` file rather than freezing a copy of it; on any conflict, the live code wins.
 
 ### Prerequisites
 

@@ -57,6 +57,13 @@ model: claude-opus-4-7
 
 3. **Re-run detection.** If `.pacer/info.md` or `.pacer/project.yml` already exist, switch to idempotent mode: default to SKIP on existing files; report what would change. Use `force:true` to overwrite. Tell the user: "Detected existing `.pacer/info.md` — running in idempotent mode. Use `force:true` to overwrite. New folders will still be proposed."
 
+   **3a. Drift audit (idempotent mode only).** For every existing folder `info.md`, read its provenance frontmatter (`exemplar`, `derived_from`, `generated_at`). For each listed file, check whether it has been modified since `generated_at` (e.g. `git log -1 --format=%cs -- <file>`, or mtime as a fallback), or no longer exists. Classify each existing info.md as:
+   - **FRESH** — exemplar unchanged since generation → leave as-is.
+   - **DRIFTED** — exemplar changed since `generated_at`, or the doc has no provenance frontmatter at all (pre-contract doc) → list it in the summary under "Drifted (stale info.md)" with the changed file(s). Offer to regenerate with `force:true`.
+   - **ORPHANED** — `exemplar`/`derived_from` file no longer exists → flag for manual review.
+
+   Surface this as its own report. Drift is the silent failure mode of this harness — an info.md that lies is worse than none, because agents trust it literally.
+
 ### STEP 1 — Stack detection
 
 Read manifests to identify language, framework, build, test, monorepo layout. The list to check (use what exists; ignore the rest):
@@ -144,10 +151,15 @@ Walk the repo (respect `.gitignore`, skip `node_modules`, `dist`, `build`, `.ven
 ### STEP 3 — Read reference examples (few-shot grounding)
 
 Before generating any info.md, read `.pacer/reference/` files (all of them — there are only 2–3). They teach you the SHAPE of a good info.md across stacks:
+- Provenance frontmatter (`exemplar` / `derived_from` / `generated_at`) so drift is detectable later
 - Required sections (Purpose / When to add a file here / Naming / Pattern / Rules / Anti-patterns / Related folders)
-- MUST-language style (the agents enforce these literally)
-- One full example in the Pattern section (not pseudocode)
+- MUST-language style (the agents enforce these literally) — this is the DURABLE contract
+- A Pattern section that **points at a live exemplar file and shows only a minimal skeleton** (signatures + the MUST-bearing lines), NOT a full pasted file. A frozen full-file paste is the #1 cause of info.md drift: the source evolves, the paste rots, and agents follow the rot.
 - Length proportional to deviation depth (sub-deviation info.md should be tiny if the deviation is small)
+
+**Volatility split — internalize this before writing anything.** An info.md mixes two kinds of content with opposite lifespans:
+- **Durable** (changes rarely): Purpose, When to add, Naming, Rules/MUST-language, Anti-patterns, Related folders. This is the real payload — capture it richly.
+- **Volatile** (changes every time the code is touched): concrete code bodies. Do NOT freeze these. Point at a live `exemplar` file and quote only the few lines that carry a rule. The live file is the source of truth at runtime; the skeleton is illustration.
 
 The reference is React/Express-flavoured but the SHAPE is universal. Translate the IDEAS to the target stack's syntax:
 - React `@component` header → Angular `@Component` class header / Vue's `defineComponent` doc block
@@ -201,13 +213,23 @@ For each generated info.md, when shown to the user, include a one-line attributi
 
 For each accepted row, generate the info.md by:
 
-1. Read 1–3 actual files in that folder (pick by recency or by being the most-modified — typically the largest non-test file is a good template).
-2. Compose the info.md using the schema from STEP 3 (Purpose / When to add a file here / Naming / Pattern / Rules / Anti-patterns / Related folders).
-3. The Pattern section contains a real example — paste a real file from the folder (or a lightly cleaned version: strip business secrets, anonymize entity names if they're customer-specific).
-4. The Rules section uses MUST/REQUIRED/ALWAYS/NEVER language — these are what `pacer-execute` enforces. Be explicit. Don't waffle.
-5. Use markdown sections per the reference; keep length proportional to deviation depth.
+1. Read 1–3 actual files in that folder. Pick ONE as the canonical `exemplar` (typically the most representative non-test file — not necessarily the largest; pick the one a developer would copy when adding a sibling).
+2. Emit **provenance frontmatter** at the top of the info.md so drift is detectable on later re-runs:
+   ```yaml
+   ---
+   exemplar: <relative-path-to-the-canonical-file>   # the live source of truth for the shape
+   derived_from: [<files you read>]                  # what this doc was generated from
+   generated_at: <YYYY-MM-DD>
+   ---
+   ```
+3. Compose the body using the schema from STEP 3 (Purpose / When to add a file here / Naming / Pattern / Rules / Anti-patterns / Related folders).
+4. The **Pattern section points at the `exemplar` and shows only a minimal skeleton** — signatures, the structural shape, and the lines that carry a MUST rule. Do NOT paste the whole file. Open with a one-line precedence note:
+   > _Live exemplar: `<exemplar>`. The skeleton below is illustrative and may drift — if it disagrees with the live exemplar or sibling files, **the live code wins** (and the reader should flag the drift)._
+   This keeps the volatile content (full code body) out of the doc, so the doc rots far more slowly.
+5. The Rules section uses MUST/REQUIRED/ALWAYS/NEVER language — these are what `pacer-execute` enforces, and they are the DURABLE contract that survives code edits. Be explicit. Don't waffle. Keep rules about *conventions* (naming, error class, envelope, required headers), not about a specific code body that will change.
+6. Use markdown sections per the reference; keep length proportional to deviation depth.
 
-**Idempotency:** if a file exists, default to SKIP and report it. Never overwrite without `force:true`.
+**Idempotency:** if a file exists, default to SKIP — but first compare its `derived_from`/`generated_at` provenance against the current files (STEP 0.3a). If the live exemplar has changed since `generated_at`, report it as DRIFTED, not just SKIPPED, so the user knows the doc is stale. Never overwrite without `force:true`.
 
 Emit a final placement report:
 ```
@@ -230,6 +252,16 @@ This is the file every agent reads at spawn-time. Generate from the structure sc
   - <side>/  — <language> + <framework>, <test runners>
   - (...)
 - Stack details: see .pacer/project.yml
+
+## How to read an info.md (precedence + drift contract — applies to EVERY agent)
+An info.md has two kinds of content with different authority:
+1. **Rules / Naming / Anti-patterns (MUST-language)** — the DURABLE contract. Obey these literally.
+2. **The Pattern skeleton (code)** — ILLUSTRATIVE ONLY. It can drift from the code.
+
+Precedence when they disagree:
+- The folder's **live code is the source of truth for shape and current API**, not the pasted skeleton.
+- Each info.md names an `exemplar:` file in its frontmatter. Before copying a pattern, open the `exemplar` (or the nearest sibling of the file you're creating) and follow the LIVE code. Use the skeleton only to orient yourself.
+- If the skeleton or any code-specific claim in info.md contradicts the live exemplar/siblings, **trust the live code** and record `info.md drift: <folder>` in your phase report so it gets fixed. Never propagate a stale example just because info.md shows it.
 
 ## Where info.md files live (lazy-load contract)
 Only load info.md for folders YOUR task will read or write files in
@@ -471,7 +503,10 @@ Next steps:
 
 - Do not install the harness. The pacer agents and slash commands ship via git clone; init only writes per-project artifacts.
 - Do not write stack-specific MUST rules into `pacer-execute.md` or any agent. MUST rules belong in the user's `info.md` files. Agents read them; init places them; execute enforces them.
-- Do not generate info.md from pre-baked templates. Read actual files in the target folder and use them as the Pattern example.
+- Do not generate info.md from pre-baked templates. Read actual files in the target folder to derive the conventions and pick the `exemplar`.
+- Do not paste a whole real file into the Pattern section. Point at the `exemplar` and show a minimal skeleton only — a frozen full-file paste is the primary source of info.md drift.
+- Do not write an info.md without provenance frontmatter (`exemplar` / `derived_from` / `generated_at`). Without it, drift can never be detected on re-run.
+- Do not put facts that change with the code (exact method bodies, specific field lists likely to grow) into MUST rules. MUST rules are for conventions, not for a snapshot of today's code.
 - Do not write info.md for every feature/module child by default. Use the 3-tier algorithm strictly: a child gets info.md only if it deviates from the parent's template.
 - Do not run `npm install` or `pip install` without explicit user confirmation, even if Step 9 chose to scaffold dev deps.
 - Do not overwrite an existing info.md without `force:true`.

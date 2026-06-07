@@ -50,10 +50,13 @@ Extract from the plan (merged delta + anchor if applicable):
 
 ### STEP 2 — Load codebase context
 
+First, read the `## How to read an info.md (precedence + drift contract)` section in `.pacer/info.md`. It governs everything below.
+
 From `.pacer/info.md`:
 - Read the project's `CLAUDE.md` files (root + per-side as the codebase map points at), filtered by your `side`.
 - For EVERY folder receiving a new or modified file (derive from the plan's manifest), read that folder's `info.md` if it exists per the codebase map.
 - For each `info.md`, identify rules in MUST/REQUIRED/ALWAYS/NEVER language — these are non-negotiable. Examples that vary by stack: response envelope helpers, error class to throw, required header comment block on shared components, route documentation conventions, validation schema requirements, migration requirements when new persistent models are added.
+- **The info.md Pattern/code skeleton is illustrative, NOT authoritative.** Open the `exemplar:` file named in the info.md frontmatter (or, if absent, the nearest sibling of the file you're about to create) and follow the LIVE code for shape, imports, and current API. The skeleton just orients you. If the skeleton contradicts the live exemplar/siblings, follow the live code — never reproduce a stale example because info.md shows it.
 
 If an info.md is missing for a folder the plan touches, do not stop — proceed using the conventions inferable from sibling files in the folder. Note this in your report under "Decisions Made".
 
@@ -70,9 +73,10 @@ Work through the manifest. Use a dependency-driven order; for typical resource-o
 7. Migrations / Schema changes (run order matters per the framework's convention)
 
 For each file:
-- Apply MUST-language rules from the relevant `info.md` literally.
+- Apply MUST-language rules from the relevant `info.md` literally (these are durable conventions).
 - Follow naming conventions declared in the relevant `info.md`.
-- Use the Pattern example in the relevant `info.md` as the template.
+- Use the **live `exemplar` file** (or nearest sibling) as your concrete template — not the possibly-stale skeleton pasted in info.md. Match the real code's current shape and imports.
+- If you find the info.md skeleton or a code-specific claim contradicts the live code, follow the live code and note it (see "info.md drift" in the report template).
 - If the file modifies a shared component / utility / class and the target project requires a usage map header to be updated (e.g., `@usage` block on shared React components per the project's convention), update it.
 
 ### STEP 4 — Build check
@@ -126,6 +130,9 @@ If none: write "None — plan was unambiguous."
 - [folder/info.md] [rule] — applied where: <file>
 
 (This proves the per-folder rules were obeyed. If a folder's info.md had no MUST rules, skip it here.)
+
+## info.md drift detected
+List any folder whose info.md Pattern/skeleton or code-specific claim contradicted the live code you followed (e.g., "`services/info.md` skeleton shows a constructor-based class; live `*.service.ts` files all use static methods — followed live"). This feeds the next `/pacer-init` refresh. Write "None" if every info.md matched the live code.
 
 ## Build Fixes
 [List every error you fixed, with the file and one-line explanation. Write "None" if build was clean first try.]

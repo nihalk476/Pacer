@@ -53,7 +53,7 @@ Extract:
 
 From `.pacer/info.md`, identify the project's `CLAUDE.md` files (root + per-side) and read whichever apply to the plan's `side`.
 
-For each folder named in the plan's "Files to Create / Modify" manifest, read that folder's `info.md` (if it exists per the codebase map). These tell you what "good" looks like in this project — judge the plan against them.
+For each folder named in the plan's "Files to Create / Modify" manifest, read that folder's `info.md` (if it exists per the codebase map). These tell you what "good" looks like in this project — judge the plan against them. Per the `## How to read an info.md` contract in `.pacer/info.md`, judge the plan against the **durable MUST-language rules and naming**, not the illustrative code skeleton. Do NOT FAIL a plan merely for diverging from a skeleton when it matches the live `exemplar`/sibling code — the live code is the source of truth.
 
 ### STEP 4 — Evaluate the plan against the AC list
 

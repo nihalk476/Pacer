@@ -9,6 +9,8 @@ Pattern demonstrated:
       role-tab UX that doesn't apply to other features, auth context lives outside the folder
   - Sections: Purpose / Structure (tree) / <Domain-specific> flow / <Domain-specific> behavior / Related-but-elsewhere notes
   - Does NOT re-state rules that the parent features/info.md already covers — only deviations + domain context
+  - Carries provenance frontmatter (exemplar / derived_from / generated_at) like every generated info.md
+  - Describes behavior in prose, not by freezing a code body — prose drifts far slower than a pasted snippet
 
 When /pacer-init scans a target project, it should write per-feature info.md ONLY when a feature
 deviates from the parent template. A vanilla CRUD feature (e.g., features/products/) following
@@ -19,6 +21,12 @@ Equivalent in other stacks:
   - Django: app whose views/urls/models deviate from the standard pattern
   - Spring: package whose @Controller/@Service triplet deviates from the standard
 -->
+
+---
+exemplar: src/features/auth/LoginForm.tsx
+derived_from: [src/features/auth/LoginForm.tsx, src/features/auth/LoginError.ts]
+generated_at: 2026-06-07
+---
 
 # features/auth/
 

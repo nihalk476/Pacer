@@ -6,7 +6,8 @@ Pattern demonstrated:
   - features/auth/hooks/ would normally follow features/<x>/hooks/ standard (TanStack Query + apiClient)
   - useLogin uses RAW axios specifically because apiClient's interceptor strips HTTP status
   - This deviation is small enough that it fits in a tiny info.md (≤20 lines)
-  - Sections: Purpose / Files (table) / Pattern (the one-sentence deviation) / Anti-patterns
+  - Sections: Purpose / Files (table) / Pattern (the one-sentence deviation, NOT a pasted hook body) / Anti-patterns
+  - Even a tiny info.md carries provenance frontmatter so drift is detectable on re-run
 
 When /pacer-init scans a target project, sub-deviation info.md should be written ONLY when a
 sub-folder has a one-line "why this is different" reason. If the sub-folder follows the parent's
@@ -16,6 +17,12 @@ Length matters: the smaller and more focused the deviation, the smaller this fil
 A bloated sub-deviation info.md is a signal that the deviation is too broad — maybe the parent
 template itself should change.
 -->
+
+---
+exemplar: src/features/auth/hooks/useLogin.ts
+derived_from: [src/features/auth/hooks/useLogin.ts]
+generated_at: 2026-06-07
+---
 
 # features/auth/hooks/
 

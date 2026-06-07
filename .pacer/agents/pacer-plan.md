@@ -69,9 +69,11 @@ Extract:
 
 ### STEP F2 — Load codebase context
 
+First, read the `## How to read an info.md (precedence + drift contract)` section in `.pacer/info.md` — it governs how much to trust each info.md.
+
 From `.pacer/info.md`:
 - Read the `CLAUDE.md` files it points at (root + per-side for the relevant `side`)
-- Identify which folders the plan will touch based on the work described in the ticket. For each touched folder, read `<folder>/info.md` (if it exists per the codebase map). This is your source of truth for naming, patterns, and MUST-language rules in this project.
+- Identify which folders the plan will touch based on the work described in the ticket. For each touched folder, read `<folder>/info.md` (if it exists per the codebase map). Its **MUST-language rules and naming are your durable source of truth**; its code skeleton is only illustrative. For the current shape of the code, treat the `exemplar:` file (or a real sibling) as authoritative — if the skeleton and the live code disagree, plan against the live code and note the drift in "Decisions Made".
 - If `req_files:` were passed by the orchestrator, also read those files as additional context.
 
 ### STEP F3 — Resolve ambiguities yourself
